@@ -7,15 +7,14 @@ pragma solidity ^0.8.20;
  *         Stores only hashes — full product data lives in PostgreSQL.
  */
 contract ProductRegistry {
-
     // ─── Structs ─────────────────────────────────────────────────────────────
 
     struct Manufacturer {
-        bytes32 id;       // unique manufacturer ID (e.g. keccak256("MFG001"))
-        string  name;     // human-readable name   (e.g. "ABC Electronics")
-        address wallet;   // registered wallet address
-        uint256 addedAt;  // block.timestamp when added
-        bool    active;   // false = revoked
+        bytes32 id; // unique manufacturer ID (e.g. keccak256("MFG001"))
+        string name; // human-readable name   (e.g. "ABC Electronics")
+        address wallet; // registered wallet address
+        uint256 addedAt; // block.timestamp when added
+        bool active; // false = revoked
     }
 
     struct Product {
@@ -23,9 +22,9 @@ contract ProductRegistry {
         // A match proves those strings were registered. It does not prove a
         // physical label is unique: a copied label presents the same strings.
         bytes32 productHash;
-        address manufacturer;  // wallet that registered this product
-        uint256 registeredAt;  // block.timestamp of registration
-        bool    active;        // false = deactivated / recalled
+        address manufacturer; // wallet that registered this product
+        uint256 registeredAt; // block.timestamp of registration
+        bool active; // false = deactivated / recalled
     }
 
     // ─── State ────────────────────────────────────────────────────────────────
@@ -33,15 +32,15 @@ contract ProductRegistry {
     address public owner;
 
     mapping(address => Manufacturer) public manufacturerInfo; // O(1) lookup
-    address[] private manufacturerAddresses;                  // for enumeration
+    address[] private manufacturerAddresses; // for enumeration
 
     mapping(bytes32 => Product) public products;
 
     // ─── Events ───────────────────────────────────────────────────────────────
 
-    event ProductRegistered  (bytes32 indexed productId, address indexed manufacturer, uint256 timestamp);
-    event ProductDeactivated (bytes32 indexed productId, address indexed by,           uint256 timestamp);
-    event ManufacturerAdded  (address indexed wallet, bytes32 id, string name);
+    event ProductRegistered(bytes32 indexed productId, address indexed manufacturer, uint256 timestamp);
+    event ProductDeactivated(bytes32 indexed productId, address indexed by, uint256 timestamp);
+    event ManufacturerAdded(address indexed wallet, bytes32 id, string name);
     event ManufacturerRemoved(address indexed wallet);
 
     // ─── Modifiers ────────────────────────────────────────────────────────────
@@ -71,22 +70,17 @@ contract ProductRegistry {
      * @param _name    Human-readable company name
      */
     function addManufacturer(address _wallet, bytes32 _id, string calldata _name) external onlyOwner {
-        require(_wallet != address(0),            "Invalid wallet address");
+        require(_wallet != address(0), "Invalid wallet address");
         require(!manufacturerInfo[_wallet].active, "Already an active manufacturer");
-        require(bytes(_name).length > 0,           "Name is required");
+        require(bytes(_name).length > 0, "Name is required");
 
         // Push to list only on first-ever registration of this wallet
         if (manufacturerInfo[_wallet].addedAt == 0) {
             manufacturerAddresses.push(_wallet);
         }
 
-        manufacturerInfo[_wallet] = Manufacturer({
-            id:      _id,
-            name:    _name,
-            wallet:  _wallet,
-            addedAt: block.timestamp,
-            active:  true
-        });
+        manufacturerInfo[_wallet] =
+            Manufacturer({id: _id, name: _name, wallet: _wallet, addedAt: block.timestamp, active: true});
 
         emit ManufacturerAdded(_wallet, _id, _name);
     }
@@ -125,12 +119,8 @@ contract ProductRegistry {
     function registerProduct(bytes32 productId, bytes32 productHash) external onlyManufacturer {
         require(products[productId].registeredAt == 0, "Product already registered");
 
-        products[productId] = Product({
-            productHash:  productHash,
-            manufacturer: msg.sender,
-            registeredAt: block.timestamp,
-            active:       true
-        });
+        products[productId] =
+            Product({productHash: productHash, manufacturer: msg.sender, registeredAt: block.timestamp, active: true});
 
         emit ProductRegistered(productId, msg.sender, block.timestamp);
     }
@@ -149,19 +139,14 @@ contract ProductRegistry {
     function verifyProduct(bytes32 productId, bytes32 productHash)
         external
         view
-        returns (
-            bool    isAuthentic,
-            address manufacturer,
-            uint256 registeredAt,
-            bool    active
-        )
+        returns (bool isAuthentic, address manufacturer, uint256 registeredAt, bool active)
     {
         Product memory p = products[productId];
 
-        isAuthentic  = (p.registeredAt != 0 && p.active && p.productHash == productHash);
+        isAuthentic = (p.registeredAt != 0 && p.active && p.productHash == productHash);
         manufacturer = p.manufacturer;
         registeredAt = p.registeredAt;
-        active       = p.active;
+        active = p.active;
     }
 
     /**
@@ -171,9 +156,9 @@ contract ProductRegistry {
      */
     function deactivateProduct(bytes32 productId) external {
         Product storage p = products[productId];
-        require(p.registeredAt != 0,                                 "Product not registered");
+        require(p.registeredAt != 0, "Product not registered");
         require(p.manufacturer == msg.sender || msg.sender == owner, "Not authorized");
-        require(p.active,                                            "Already deactivated");
+        require(p.active, "Already deactivated");
 
         p.active = false;
         emit ProductDeactivated(productId, msg.sender, block.timestamp);
@@ -214,12 +199,7 @@ contract ProductRegistry {
     function getProduct(bytes32 productId)
         external
         view
-        returns (
-            bytes32 productHash,
-            address manufacturer,
-            uint256 registeredAt,
-            bool    active
-        )
+        returns (bytes32 productHash, address manufacturer, uint256 registeredAt, bool active)
     {
         Product memory p = products[productId];
         return (p.productHash, p.manufacturer, p.registeredAt, p.active);

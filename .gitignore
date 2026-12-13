@@ -15,6 +15,7 @@ services/*/logs/
 # Foundry build artifacts and the forge-std install (`forge install foundry-rs/forge-std`)
 contracts/out/
 contracts/cache/
+cache/
 lib/
 tests/tmp_auth.db
 tests/tmp_logs/

@@ -119,8 +119,7 @@ contract ProductRegistryTest is Test {
         vm.prank(manufacturer);
         registry.registerProduct(id, productHash);
 
-        (bool isAuthentic, address who, uint256 registeredAt, bool active) =
-            registry.verifyProduct(id, productHash);
+        (bool isAuthentic, address who, uint256 registeredAt, bool active) = registry.verifyProduct(id, productHash);
         assertTrue(isAuthentic);
         assertEq(who, manufacturer);
         assertGt(registeredAt, 0);
@@ -152,10 +151,7 @@ contract ProductRegistryTest is Test {
         assertTrue(encoded != registry.hashProduct("a", "bc", "m", "b"));
 
         // encodePacked drops the length prefix, so these two tuples collide.
-        assertEq(
-            keccak256(abi.encodePacked("ab", "c", "m", "b")),
-            keccak256(abi.encodePacked("a", "bc", "m", "b"))
-        );
+        assertEq(keccak256(abi.encodePacked("ab", "c", "m", "b")), keccak256(abi.encodePacked("a", "bc", "m", "b")));
     }
 
     /// Right-pad a short UTF-8 id into bytes32, matching services/common/crypto/hashing.py.
