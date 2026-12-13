@@ -20,8 +20,11 @@ jobs:
         with:
           version: stable
 
-      # - name: Check formatting
-      #   run: forge fmt --check
+      - name: Install forge-std
+        run: forge install foundry-rs/forge-std --no-commit
+
+      - name: Check formatting
+        run: forge fmt --check
 
       - name: Run contract tests
         run: forge test -vvv
