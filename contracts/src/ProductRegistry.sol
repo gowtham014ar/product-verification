@@ -66,7 +66,7 @@ contract ProductRegistry {
 
     /**
      * @notice Grant manufacturer role with a unique ID and name.
-     * @param _  Manufacturer's wallet address
+     * @param _wallet  Manufacturer's wallet address
      * @param _id      Unique manufacturer ID as bytes32 (e.g. keccak256("MFG001"))
      * @param _name    Human-readable company name
      */

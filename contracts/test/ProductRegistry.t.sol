@@ -129,8 +129,9 @@ contract ProductRegistryTest is Test {
 
     function testVerifyRejectsDifferentHash() public {
         bytes32 id = _id("P10006");
+        bytes32 productHash = registry.hashProduct("P10006", "SN", "M", "B");
         vm.prank(manufacturer);
-        registry.registerProduct(id, registry.hashProduct("P10006", "SN", "M", "B"));
+        registry.registerProduct(id, productHash);
 
         (bool isAuthentic,,,) = registry.verifyProduct(id, registry.hashProduct("P10006", "OTHER", "M", "B"));
         assertFalse(isAuthentic);
