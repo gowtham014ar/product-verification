@@ -2,6 +2,11 @@ name: "contracts CI"
 
 on:
   workflow_dispatch:
+    inputs:
+      deploy_sepolia:
+        description: Deploy a new ProductRegistry to Sepolia after tests pass
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,10 +26,61 @@ jobs:
           version: stable
 
       - name: Install forge-std
-        run: forge install foundry-rs/forge-std --no-commit
+        run: forge install foundry-rs/forge-std --no-git
 
       - name: Check formatting
         run: forge fmt --check
 
       - name: Run contract tests
         run: forge test -vvv
+
+  deploy-sepolia:
+    name: Deploy ProductRegistry to Sepolia
+    needs: contracts
+    if: inputs.deploy_sepolia
+    runs-on: ubuntu-latest
+    environment: sepolia
+    concurrency:
+      group: product-registry-sepolia
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
+      - name: Install forge-std
+        run: forge install foundry-rs/forge-std --no-git
+
+      - name: Deploy to Sepolia
+        env:
+          ETH_RPC_URL: ${{ secrets.ETH_RPC_URL }}
+          OWNER_PRIVATE_KEY: ${{ secrets.OWNER_PRIVATE_KEY }}
+        run: |
+          : "${ETH_RPC_URL:?Set ETH_RPC_URL in the sepolia environment secrets}"
+          : "${OWNER_PRIVATE_KEY:?Set OWNER_PRIVATE_KEY in the sepolia environment secrets}"
+
+          if [[ "$(cast chain-id --rpc-url "$ETH_RPC_URL")" != "11155111" ]]; then
+            echo "::error::ETH_RPC_URL must point to Ethereum Sepolia (chain ID 11155111)"
+            exit 1
+          fi
+
+          forge script contracts/script/Deploy.s.sol:Deploy --rpc-url sepolia --broadcast
+
+      - name: Publish deployment summary
+        run: |
+          deployment_file=broadcast/Deploy.s.sol/11155111/run-latest.json
+          registry=$(jq -ec '.transactions[] | select(.transactionType == "CREATE" and .contractName == "ProductRegistry")' "$deployment_file")
+          address=$(jq -er '.contractAddress' <<< "$registry")
+          tx_hash=$(jq -er '.hash' <<< "$registry")
+
+          {
+            echo '## ProductRegistry deployed to Sepolia'
+            echo
+            printf 'Contract address: [`%s`](https://sepolia.etherscan.io/address/%s)\n\n' "$address" "$address"
+            printf 'Deployment transaction: [`%s`](https://sepolia.etherscan.io/tx/%s)\n' "$tx_hash" "$tx_hash"
+          } >> "$GITHUB_STEP_SUMMARY"
