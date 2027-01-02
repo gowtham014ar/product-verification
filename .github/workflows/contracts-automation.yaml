@@ -64,6 +64,14 @@ jobs:
           : "${ETH_RPC_URL:?Set ETH_RPC_URL in the sepolia environment secrets}"
           : "${OWNER_PRIVATE_KEY:?Set OWNER_PRIVATE_KEY in the sepolia environment secrets}"
 
+          private_key_hex="${OWNER_PRIVATE_KEY#0x}"
+          if [[ ! "$private_key_hex" =~ ^[0-9A-Fa-f]{64}$ ]]; then
+            echo "::error::OWNER_PRIVATE_KEY must contain exactly 64 hex digits with an optional 0x prefix. Paste the raw private key without quotes or spaces."
+            exit 1
+          fi
+          export OWNER_PRIVATE_KEY="0x${private_key_hex}"
+          echo "::add-mask::$OWNER_PRIVATE_KEY"
+
           if [[ "$(cast chain-id --rpc-url "$ETH_RPC_URL")" != "11155111" ]]; then
             echo "::error::ETH_RPC_URL must point to Ethereum Sepolia (chain ID 11155111)"
             exit 1
